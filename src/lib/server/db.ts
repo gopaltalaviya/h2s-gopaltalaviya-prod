@@ -42,6 +42,7 @@ export function migrate(db: Database.Database): void {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
 
+  // 1) Tables first (so a defensive column migration can run before indexes).
   db.exec(`
     CREATE TABLE IF NOT EXISTS students (
       id           TEXT PRIMARY KEY,
@@ -73,12 +74,6 @@ export function migrate(db: Database.Database): void {
       crisis_flag          INTEGER NOT NULL
     );
 
-    CREATE INDEX IF NOT EXISTS idx_entries_student     ON entries (student_id, created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_entries_created_at  ON entries (created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_entries_category    ON entries (student_id, stress_category);
-    CREATE INDEX IF NOT EXISTS idx_entries_risk        ON entries (student_id, risk_level);
-    CREATE INDEX IF NOT EXISTS idx_entries_sentiment   ON entries (student_id, sentiment);
-
     CREATE TABLE IF NOT EXISTS feedback (
       id         TEXT PRIMARY KEY,
       created_at TEXT NOT NULL,
@@ -88,7 +83,6 @@ export function migrate(db: Database.Database): void {
       comment    TEXT,
       FOREIGN KEY (entry_id) REFERENCES entries (id) ON DELETE CASCADE
     );
-    CREATE INDEX IF NOT EXISTS idx_feedback_entry ON feedback (entry_id);
 
     CREATE TABLE IF NOT EXISTS conversations (
       id         TEXT PRIMARY KEY,
@@ -96,7 +90,6 @@ export function migrate(db: Database.Database): void {
       student_id TEXT NOT NULL,
       entry_id   TEXT
     );
-    CREATE INDEX IF NOT EXISTS idx_conversations_student ON conversations (student_id, created_at DESC);
 
     CREATE TABLE IF NOT EXISTS messages (
       id              TEXT PRIMARY KEY,
@@ -106,7 +99,6 @@ export function migrate(db: Database.Database): void {
       content         TEXT NOT NULL,
       FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE
     );
-    CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages (conversation_id, created_at ASC);
 
     CREATE TABLE IF NOT EXISTS notifications (
       id         TEXT PRIMARY KEY,
@@ -116,12 +108,24 @@ export function migrate(db: Database.Database): void {
       entry_id   TEXT,
       student_id TEXT
     );
-    CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications (created_at DESC);
   `);
 
-  // Defensive migration for DB files created before student scoping existed.
+  // 2) Defensive migration for DB files created before student scoping existed.
   ensureColumn(db, 'entries', 'student_id', "student_id TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'notifications', 'student_id', 'student_id TEXT');
+
+  // 3) Indexes (now that student_id is guaranteed to exist).
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_entries_student     ON entries (student_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_entries_created_at  ON entries (created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_entries_category    ON entries (student_id, stress_category);
+    CREATE INDEX IF NOT EXISTS idx_entries_risk        ON entries (student_id, risk_level);
+    CREATE INDEX IF NOT EXISTS idx_entries_sentiment   ON entries (student_id, sentiment);
+    CREATE INDEX IF NOT EXISTS idx_feedback_entry         ON feedback (entry_id);
+    CREATE INDEX IF NOT EXISTS idx_conversations_student  ON conversations (student_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_messages_conversation  ON messages (conversation_id, created_at ASC);
+    CREATE INDEX IF NOT EXISTS idx_notifications_created  ON notifications (created_at DESC);
+  `);
 }
 
 export function getDb(): Database.Database {

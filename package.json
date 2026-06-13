@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "MindGuard — AI Mental Wellness Tracker for students during high-stakes exams",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
