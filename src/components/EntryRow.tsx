@@ -93,6 +93,22 @@ export function EntryRow({
               <div>
                 <h4 className="text-sm font-semibold">Summary</h4>
                 <p className="text-sm text-slate-700">{analysis.summary}</p>
+                <p className="mt-1 flex flex-wrap gap-2 text-xs text-slate-600">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5">
+                    Stress score: {analysis.stressScore}/100
+                  </span>
+                  {entry.daysToExam !== null && entry.daysToExam >= 0 && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5">
+                      Exam in {entry.daysToExam} day
+                      {entry.daysToExam === 1 ? '' : 's'}
+                    </span>
+                  )}
+                  {analysis.securityCompromiseDetected && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">
+                      🛡️ Injection attempt handled safely
+                    </span>
+                  )}
+                </p>
               </div>
               {analysis.stressTriggers.length > 0 && (
                 <div>

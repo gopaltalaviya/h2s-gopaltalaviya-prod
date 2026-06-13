@@ -7,7 +7,12 @@ import type { ApiResponse } from '@/lib/domain/schemas';
 
 const okResponse: ApiResponse<AnalyzeResponse> = {
   ok: true,
-  data: { entry: makeEntry(), crisis: { isCrisis: false, helplines: [] } },
+  data: {
+    entry: makeEntry(),
+    crisis: { isCrisis: false, helplines: [] },
+    securityCompromiseDetected: false,
+    downtrend: false,
+  },
 };
 
 describe('JournalForm', () => {

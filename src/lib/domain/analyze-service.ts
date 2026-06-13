@@ -3,9 +3,13 @@ import { analyzeWithAI, isAiEnabled } from './ai-engine';
 import { detectCrisis, type CrisisResult } from './crisis';
 import { detectInjection } from './security-firewall';
 import { computeStressScore } from './scoring';
+import { logger } from '../shared/logger';
 import { type Analysis, type AnalyzeRequest, type Engine } from './schemas';
 
 /**
+ * @fileoverview Analysis orchestration — crisis-bypass → AI-first → deterministic
+ * fallback → firewall flag + authoritative stress score.
+ *
  * Orchestrates a single wellness analysis with safety-first routing.
  *
  *   1. CRISIS BYPASS — if the deterministic crisis layer fires, the LLM is
@@ -76,7 +80,7 @@ export async function runAnalysis(
       analysis = await analyzeAI(input);
       engine = 'ai';
     } catch (error) {
-      console.error('[analyze] AI engine failed; using deterministic fallback', error);
+      logger.error('analyze', 'AI engine failed; using deterministic fallback', error);
       analysis = analyzeDeterministic(input);
       engine = 'deterministic';
     }

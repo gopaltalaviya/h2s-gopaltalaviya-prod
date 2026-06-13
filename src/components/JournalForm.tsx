@@ -9,6 +9,8 @@ import {
   type AnalyzeRequest,
   type ApiResponse,
 } from '@/lib/domain/schemas';
+import { daysUntilExam } from '@/lib/domain/exam';
+import { VoiceButton } from './VoiceButton';
 
 type SubmitFn = (body: AnalyzeRequest) => Promise<ApiResponse<AnalyzeResponse>>;
 
@@ -23,6 +25,7 @@ export function JournalForm({
     body: useId(),
     mood: useId(),
     exam: useId(),
+    examDate: useId(),
     sleep: useId(),
     study: useId(),
     status: useId(),
@@ -31,6 +34,7 @@ export function JournalForm({
   const [journalBody, setJournalBody] = useState('');
   const [moodRating, setMoodRating] = useState(3);
   const [examType, setExamType] = useState('');
+  const [examDate, setExamDate] = useState('');
   const [sleepHours, setSleepHours] = useState('');
   const [studyHours, setStudyHours] = useState('');
 
@@ -46,6 +50,7 @@ export function JournalForm({
       journalBody: journalBody.trim(),
       moodRating,
       ...(examType ? { examType } : {}),
+      ...(examDate ? { examDate } : {}),
       ...(sleepHours !== '' ? { sleepHours: Number(sleepHours) } : {}),
       ...(studyHours !== '' ? { studyHours: Number(studyHours) } : {}),
     };
@@ -94,13 +99,25 @@ export function JournalForm({
         Write freely about your day. MindGuard analyses it privately to surface
         stress triggers and tailored support.
       </p>
+      <p className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+        MindGuard offers supportive guidance, not medical advice or diagnosis. In
+        a crisis, please contact a helpline immediately.
+      </p>
 
       <form className="mt-4 space-y-4" onSubmit={handleSubmit} noValidate>
         <div>
-          <label htmlFor={ids.body} className="block text-sm font-medium">
-            Daily journal entry <span aria-hidden="true">*</span>
-            <span className="sr-only">(required)</span>
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={ids.body} className="block text-sm font-medium">
+              Daily journal entry <span aria-hidden="true">*</span>
+              <span className="sr-only">(required)</span>
+            </label>
+            <VoiceButton
+              label="Dictate"
+              onText={(t) =>
+                setJournalBody((prev) => (prev ? `${prev} ${t}` : t))
+              }
+            />
+          </div>
           <textarea
             id={ids.body}
             value={journalBody}
@@ -155,6 +172,27 @@ export function JournalForm({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor={ids.examDate} className="block text-sm font-medium">
+            Exam date (optional)
+          </label>
+          <div className="mt-1 flex items-center gap-2">
+            <input
+              id={ids.examDate}
+              type="date"
+              value={examDate}
+              onChange={(e) => setExamDate(e.target.value)}
+              className="rounded-lg border border-slate-300 p-2 text-sm"
+            />
+            {examDate && daysUntilExam(examDate) >= 0 && (
+              <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">
+                T-minus {daysUntilExam(examDate)} day
+                {daysUntilExam(examDate) === 1 ? '' : 's'}
+              </span>
+            )}
           </div>
         </div>
 

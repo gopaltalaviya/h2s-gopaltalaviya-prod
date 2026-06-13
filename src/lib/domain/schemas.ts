@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 /**
+ * @fileoverview Single source of truth — all request/result/row/response types
+ * derive from these zod schemas via `z.infer` (no duplicate type definitions).
  * ─────────────────────────────────────────────────────────────────────────
  * SINGLE SOURCE OF TRUTH
  * Every type in the system — request bodies, the engine/AI result, the
@@ -50,18 +52,41 @@ export const LIMITS = {
   maxBodyBytes: 16 * 1024,
 } as const;
 
-// ── Identity (lightweight, no passwords) ─────────────────────────────────────
+// ── Identity + auth (email + password; signup / login) ───────────────────────
 
-export const IdentifyRequestSchema = z
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
+
+const emailField = z.string().trim().email('A valid email is required.').max(254);
+
+export const SignupRequestSchema = z
   .object({
+    mode: z.literal('signup'),
     displayName: z
       .string()
       .trim()
       .min(1, 'Please tell us what to call you.')
       .max(LIMITS.displayNameMax),
-    email: z.string().trim().email('A valid email is required.').max(254),
+    email: emailField,
+    password: z
+      .string()
+      .min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters.`)
+      .max(PASSWORD_MAX),
   })
   .strict();
+
+export const LoginRequestSchema = z
+  .object({
+    mode: z.literal('login'),
+    email: emailField,
+    password: z.string().min(1, 'Password is required.').max(PASSWORD_MAX),
+  })
+  .strict();
+
+export const IdentifyRequestSchema = z.discriminatedUnion('mode', [
+  SignupRequestSchema,
+  LoginRequestSchema,
+]);
 
 export type IdentifyRequest = z.infer<typeof IdentifyRequestSchema>;
 

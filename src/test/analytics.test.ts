@@ -14,6 +14,8 @@ function entry(partial: Partial<Analysis> & { mood: number }): Entry {
     mindfulnessExercise: 'x',
     encouragement: 'x',
     crisisFlag: false,
+    stressScore: 50,
+    securityCompromiseDetected: false,
   };
   return {
     id: '11111111-1111-1111-1111-111111111111',
@@ -23,6 +25,8 @@ function entry(partial: Partial<Analysis> & { mood: number }): Entry {
     journalBody: 'x',
     moodRating: partial.mood,
     examType: null,
+    examDate: null,
+    daysToExam: null,
     sleepHours: null,
     studyHours: null,
     engine: 'deterministic',

@@ -102,6 +102,18 @@ describe('POST /api/analyze', () => {
     expect(notes.some((n) => n.kind === 'urgent-checkin')).toBe(true);
   });
 
+  it('routes exam-date into daysToExam + timeline coping advice', async () => {
+    const res = await POST(
+      postRequest({ ...valid, examType: 'NEET', examDate: '2030-06-01' }),
+    );
+    const json = await res.json();
+    const entry = json.data.entry;
+    expect(typeof entry.daysToExam).toBe('number');
+    expect(entry.daysToExam).toBeGreaterThan(0);
+    // The deterministic engine prepends stage-appropriate, day-aware advice.
+    expect(entry.analysis.copingStrategies.some((s: string) => /day/i.test(s))).toBe(true);
+  });
+
   it('treats prompt-injection text as ordinary journal content', async () => {
     const res = await POST(
       postRequest({

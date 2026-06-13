@@ -12,6 +12,8 @@ export function makeAnalysis(over: Partial<Analysis> = {}): Analysis {
     mindfulnessExercise: 'Box breathing.',
     encouragement: 'You are doing your best, and that matters.',
     crisisFlag: false,
+    stressScore: 60,
+    securityCompromiseDetected: false,
     ...over,
   };
 }
@@ -25,6 +27,8 @@ export function makeEntry(over: Partial<Entry> = {}): Entry {
     journalBody: 'I am stressed about my exam.',
     moodRating: 2,
     examType: null,
+    examDate: null,
+    daysToExam: null,
     sleepHours: null,
     studyHours: null,
     engine: 'deterministic',

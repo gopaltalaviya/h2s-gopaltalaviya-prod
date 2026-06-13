@@ -58,6 +58,8 @@ describe('AnalysisSchema', () => {
     mindfulnessExercise: 'Box breathing.',
     encouragement: 'You can do this.',
     crisisFlag: false,
+    stressScore: 70,
+    securityCompromiseDetected: false,
   };
 
   it('accepts a valid analysis', () => {

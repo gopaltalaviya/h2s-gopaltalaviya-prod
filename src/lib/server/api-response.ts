@@ -37,6 +37,9 @@ export const forbidden = (message = 'Request blocked.') =>
 export const notFound = (message = 'Not found.') =>
   fail(404, 'not_found', message);
 
+export const conflict = (message = 'Already exists.') =>
+  fail(409, 'conflict', message);
+
 export const methodNotAllowed = (allow: string[]) =>
   fail(405, 'method_not_allowed', 'Method not allowed.', {
     Allow: allow.join(', '),
@@ -52,7 +55,3 @@ export const tooManyRequests = (retryAfterSec: number) =>
 
 export const serverError = (message = 'Something went wrong. Please try again.') =>
   fail(500, 'server_error', message);
-
-/** Build an explicit 405 handler for disallowed verbs (sets Allow header). */
-export const disallow = (allow: string[]) => (): NextResponse =>
-  methodNotAllowed(allow);

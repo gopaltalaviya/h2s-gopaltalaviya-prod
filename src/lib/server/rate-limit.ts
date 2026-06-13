@@ -11,6 +11,9 @@
  * (e.g. Upstash) — documented in the README. In-memory is the zero-setup default.
  */
 
+import { redisFixedWindow } from './kv';
+import { logger } from '../shared/logger';
+
 export interface RateLimitResult {
   readonly allowed: boolean;
   readonly retryAfterSec: number;
@@ -90,8 +93,35 @@ const LIMITERS: Record<RateAction, RateLimiter> = {
   demo: new RateLimiter({ capacity: 3, refillPerSec: 5 / FIFTEEN_MIN }),
 };
 
-/** Enforce the per-action limit for a given key (studentId or IP). */
-export function checkRateLimit(action: RateAction, key: string): RateLimitResult {
+// Fixed-window equivalents for the distributed (Redis) path.
+const WINDOW_LIMITS: Record<RateAction, number> = {
+  analyze: 20,
+  chat: 30,
+  feedback: 10,
+  reanalyze: 10,
+  identify: 10,
+  demo: 5,
+};
+
+/**
+ * Enforce the per-action limit for a key (studentId or IP). Uses distributed
+ * Redis when configured (multi-instance correct); otherwise the in-memory
+ * limiter. Redis errors fall back to in-memory rather than failing the request.
+ */
+export async function checkRateLimit(
+  action: RateAction,
+  key: string,
+): Promise<RateLimitResult> {
+  try {
+    const redis = await redisFixedWindow(
+      `mg:rl:${action}:${key}`,
+      WINDOW_LIMITS[action],
+      FIFTEEN_MIN,
+    );
+    if (redis) return redis;
+  } catch (error) {
+    logger.error('rate-limit', 'redis path failed; using in-memory', error);
+  }
   return LIMITERS[action].check(`${action}:${key}`);
 }
 

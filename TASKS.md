@@ -7,26 +7,39 @@
 
 ---
 
-## 0. ⚠️ CURRENT BUILD STATE — FIX BEFORE ANYTHING ELSE
+## 0. ✅ BUILD STATE — RESOLVED + v3 COMPLETE
 
-At the time of writing, the tree is **mid-refactor and RED**:
+The "RED mid-refactor" snapshot below is **historical**. The refactor is fully
+landed and the tree is **GREEN**, and the v3 hardening + features are done:
 
-- `npm run typecheck` → **FAIL** (40+ errors, climbing — refactor in flight)
-- `npm run lint` → PASS
-- `npm test` → blocked by typecheck
+- `npm run typecheck` → **PASS** (strict, exit 0)
+- `npm run lint` → **PASS** (no warnings/errors)
+- `npm test` → **PASS (91 tests)**
+- `npm run build` → **PASS** (12 API routes + middleware)
 
-**What the in-flight refactor is doing** (partially landed, not propagated):
+**Completed in v2 + v3:**
 
-1. **C1 auth/data-scoping fix** — replacing request-body `studentEmail` with a server-derived
-   `studentId` from a **signed, httpOnly, SameSite=Lax cookie** (`src/lib/server/identity.ts`,
-   `IdentitySchema`, `IdentifyRequestSchema`). Not yet wired through `repository.ts`, `seed.ts`,
-   `reanalyze/route.ts`, factories, and several tests.
-2. **Trend analytics** — `Analytics` now requires `moodTrend` + `currentStreakDays`, but
-   `computeAnalytics()` does not yet return them.
-3. New files appearing: `src/lib/server/seed.ts`, `src/lib/server/notify.ts`.
+| Item | Status |
+| --- | --- |
+| Task 0 — unbreak build | ✅ green |
+| C1 identity-cookie data scoping (per-`studentId`) | ✅ |
+| Trend analytics (`moodTrend`, `currentStreakDays`) via SQL GROUP BY | ✅ |
+| Humane per-action rate limits **+ Redis (Upstash) distributed backend** | ✅ |
+| Durable notifications (sync persist + Vercel `after()` fan-out) | ✅ |
+| Conversational companion + mood-trend chart | ✅ |
+| **Crisis bypass-LLM + locked safe response + Vandrevala helpline** | ✅ |
+| **Prompt-injection firewall + `securityCompromiseDetected` + safe fallback** | ✅ |
+| **Exam-date routing → `daysToExam` → anxiety-tapering advice** | ✅ |
+| **3-day mood downtrend → durable alert + UI nudge** | ✅ |
+| **Voice-to-text journaling (Web Speech API, progressive)** | ✅ |
+| **Data export + right-to-erasure (`/api/export`, `/api/forget`)** | ✅ |
+| **Additive `stressScore` 0–100 (no breaking renames)** | ✅ |
+| LIKE wildcard escaping · disclaimer near input · LICENSE · CI workflow | ✅ |
+| **Postgres + Row-Level Security schema** (`db/postgres/schema.sql`, env-gated) | ✅ |
+| Multi-tenant org model · feedback few-shot reinforcement · BullMQ | 📄 roadmap (documented) |
 
-**Task 0 (highest priority):** finish or revert this refactor so `npm run typecheck` and
-`npm test` are GREEN. Nothing else ships while RED.
+Schema evolution was done **additively** (zero breaking changes); `urgent` is
+labelled “Critical” in the UI rather than renamed in the contract.
 
 ---
 

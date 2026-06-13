@@ -32,6 +32,8 @@ function analysis(over: Partial<Analysis> = {}): Analysis {
     mindfulnessExercise: 'Box breathing',
     encouragement: 'You can do it',
     crisisFlag: false,
+    stressScore: 55,
+    securityCompromiseDetected: false,
     ...over,
   };
 }

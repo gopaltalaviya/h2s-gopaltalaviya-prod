@@ -1,5 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { isAiEnabled } from './ai-engine';
+import { CHAT_MAX_TOKENS, LLM_TIMEOUT_MS, resolveModel } from './llm-config';
+import { logger } from '../shared/logger';
 import type { ChatMessage, Engine, Entry, Helpline } from './schemas';
 
 /**
@@ -11,14 +13,6 @@ import type { ChatMessage, Engine, Entry, Helpline } from './schemas';
  * replies are produced deterministically by `buildCrisisReply` so safety content
  * never depends on a model being available.
  */
-
-const DEFAULT_MODEL = 'claude-haiku-4-5';
-const MAX_TOKENS = 400;
-const TIMEOUT_MS = 8000;
-
-function resolveModel(): string {
-  return process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL;
-}
 
 /** Compact, scoped context from the student's own recent entries. */
 export function buildContext(entries: readonly Entry[]): string {
@@ -80,7 +74,7 @@ async function replyWithAI(
 ): Promise<string> {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
   try {
     const priorTurns = history
       .slice(-8)
@@ -89,7 +83,7 @@ async function replyWithAI(
     const response = await client.messages.create(
       {
         model: resolveModel(),
-        max_tokens: MAX_TOKENS,
+        max_tokens: CHAT_MAX_TOKENS,
         system: `${SYSTEM_PROMPT}\n\nStudent's recent journal context:\n${buildContext(context)}`,
         messages: [
           ...priorTurns,
@@ -124,7 +118,7 @@ export async function generateCompanionReply(args: {
       const text = await replyWithAI(args.userMessage, args.context, args.history);
       return { text, engine: 'ai' };
     } catch (error) {
-      console.error('[chat] AI reply failed; using deterministic fallback', error);
+      logger.error('chat', 'AI reply failed; using deterministic fallback', error);
     }
   }
   return {

@@ -22,6 +22,8 @@ import type { CrisisResult } from '@/lib/domain/crisis';
 export interface AnalyzeResponse {
   entry: Entry;
   crisis: CrisisResult;
+  securityCompromiseDetected: boolean;
+  downtrend: boolean;
 }
 
 export interface EntriesResponse extends EntriesPage {
@@ -86,4 +88,6 @@ export const apiClient = {
     }),
 
   loadDemo: () => request<{ count: number }>('/api/demo-seed', { method: 'POST' }),
+
+  forget: () => request<{ deleted: boolean }>('/api/forget', { method: 'POST' }),
 };

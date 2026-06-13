@@ -1,3 +1,4 @@
+import { logger } from '../shared/logger';
 import type { NOTIFICATION_KINDS } from './schemas';
 
 /**
@@ -35,7 +36,7 @@ export function emitNotification(input: NotificationInput): void {
         await handler(input);
       } catch (error) {
         // Never propagate — notifications are best-effort.
-        console.error('[notifications] handler failed', error);
+        logger.error('notifications', 'handler failed', error);
       }
     }
   });

@@ -41,6 +41,7 @@ export function Dashboard() {
   const [reanalyzingId, setReanalyzingId] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState('');
   const [loadingDemo, setLoadingDemo] = useState(false);
+  const [downtrend, setDowntrend] = useState(false);
 
   const loadEntries = useCallback(async (q: EntriesQuery) => {
     const res = await apiClient.fetchEntries(toParams(q));
@@ -77,6 +78,7 @@ export function Dashboard() {
   const handleResult = useCallback(
     async (result: AnalyzeResponse) => {
       setLatestCrisis(result.crisis);
+      setDowntrend(result.downtrend);
       setLiveMessage(
         `New entry analysed: ${result.entry.analysis.stressCategory}, ${result.entry.analysis.riskLevel} risk.`,
       );
@@ -100,6 +102,21 @@ export function Dashboard() {
     },
     [query, loadEntries, loadNotifications],
   );
+
+  const handleForget = useCallback(async () => {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm('Permanently delete all your journals, chats and data?')
+    ) {
+      return;
+    }
+    const res = await apiClient.forget();
+    if (res.ok) {
+      setData(null);
+      setNotifications([]);
+      setIdentity(null);
+    }
+  }, []);
 
   const handleLoadDemo = useCallback(async () => {
     setLoadingDemo(true);
@@ -151,6 +168,18 @@ export function Dashboard() {
 
       {latestCrisis?.isCrisis && <CrisisBanner helplines={latestCrisis.helplines} />}
 
+      {downtrend && (
+        <section
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+          aria-label="Wellbeing nudge"
+        >
+          <strong>📉 A gentle check-in:</strong> your mood has dipped a few days
+          in a row. That is worth pausing for — consider a real break, some rest,
+          or talking it through with the companion or someone you trust.
+        </section>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-2">
         <JournalForm onResult={handleResult} />
         <CompanionChat />
@@ -176,6 +205,34 @@ export function Dashboard() {
           reanalyzingId={reanalyzingId}
         />
       )}
+
+      <section
+        aria-labelledby="data-heading"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h2 id="data-heading" className="text-lg font-semibold">
+          Your data
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          You are in control. Export everything we hold about you, or erase it
+          permanently at any time.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <a
+            href="/api/export"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+          >
+            Export my data (JSON)
+          </a>
+          <button
+            type="button"
+            onClick={handleForget}
+            className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-50"
+          >
+            Delete all my data
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

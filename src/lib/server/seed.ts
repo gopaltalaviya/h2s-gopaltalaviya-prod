@@ -1,7 +1,12 @@
 import { analyzeDeterministic } from '../domain/deterministic-engine';
 import { detectCrisis } from '../domain/crisis';
 import type { AnalyzeRequest } from '../domain/schemas';
-import { countEntries, createEntry, upsertStudent } from './repository';
+import { countEntries, createEntry, createStudent, emailExists } from './repository';
+import { hashPassword } from './password';
+
+/** Demo account credentials (also printed by `npm run db:seed`). */
+export const DEMO_EMAIL = 'demo@example.com';
+export const DEMO_PASSWORD = 'demo1234';
 
 /**
  * Sample journal entries (used by `npm run db:seed` and the in-app
@@ -93,10 +98,12 @@ export function seedForStudent(studentId: string, studentEmail: string): number 
   return count;
 }
 
-/** Used by `npm run db:seed`: create a demo student and fill their journal. */
-export function seedDemoStudent(): { email: string; count: number } {
-  const email = 'demo@example.com';
-  const student = upsertStudent('Demo Student', email);
-  const count = seedForStudent(student.studentId, email);
-  return { email, count };
+/** Used by `npm run db:seed`: create the demo account and fill its journal. */
+export function seedDemoStudent(): { email: string; password: string; count: number } {
+  if (emailExists(DEMO_EMAIL)) {
+    return { email: DEMO_EMAIL, password: DEMO_PASSWORD, count: 0 };
+  }
+  const student = createStudent('Demo Student', DEMO_EMAIL, hashPassword(DEMO_PASSWORD));
+  const count = seedForStudent(student.studentId, DEMO_EMAIL);
+  return { email: DEMO_EMAIL, password: DEMO_PASSWORD, count };
 }

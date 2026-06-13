@@ -17,9 +17,9 @@ function seed(): void {
     'DELETE FROM messages; DELETE FROM conversations; DELETE FROM feedback; DELETE FROM notifications; DELETE FROM entries; DELETE FROM students;',
   );
 
-  const { email, count } = seedDemoStudent();
+  const { email, password, count } = seedDemoStudent();
   console.log(`Seeded ${count} journal entries for ${email}.`);
-  console.log('Tip: identify as demo@example.com in the app to view them.');
+  console.log(`Demo login →  email: ${email}   password: ${password}`);
   closeDb();
 }
 

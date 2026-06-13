@@ -41,6 +41,28 @@ project. The API routes **are** the microservice.
 | Timeout budget (M5) | `export const maxDuration = 15` on AI routes (> the 8s AI AbortController timeout). |
 | In-memory analytics (M6) | Analytics computed in **SQL `GROUP BY`** (indexed), not by loading all rows. |
 
+### Safety, privacy & scale (v3)
+
+| Capability | Where |
+| --- | --- |
+| **Crisis bypasses the LLM** — locked deterministic safe response, never overridable | `lib/domain/analyze-service.ts`, `chat-service.ts` |
+| Crisis helplines incl. **Vandrevala**, Tele-MANAS, KIRAN, iCall | `lib/domain/crisis.ts` |
+| **Prompt-injection firewall** → `securityCompromiseDetected` flag + safe fallback (text never executed) | `lib/domain/security-firewall.ts` |
+| **Exam-date routing** → `daysToExam` → anxiety-tapering advice | `lib/domain/exam.ts` |
+| **3-day mood downtrend** → proactive durable alert + UI nudge | `repository.detectDowntrend` |
+| **Voice-to-text journaling** (Web Speech API, progressive enhancement) | `components/VoiceButton.tsx` |
+| **Data export + right-to-erasure** (GDPR/DPDP) | `GET /api/export`, `POST /api/forget` |
+| Additive `stressScore` (0–100) — no breaking field renames | `lib/domain/scoring.ts` |
+| **Distributed rate limiting** (Upstash Redis, env-gated) | `lib/server/kv.ts`, `rate-limit.ts` |
+| **Postgres + Row-Level Security** multi-tenant blueprint (schema + policies provided) | `db/postgres/schema.sql` |
+
+> Production backends use **graceful fallback** (12-factor): SQLite + in-memory
+> are the zero-config, test-verified defaults. **Upstash Redis is wired** (activates
+> when `UPSTASH_REDIS_REST_*` is set). The **Postgres + Row-Level Security schema**
+> (`db/postgres/schema.sql`) is provided as a complete migration blueprint /
+> documented scale path — it is **not yet wired into the runtime** (SQLite is the
+> verified implementation); honest status to avoid overclaiming.
+
 ---
 
 ## 🚀 Getting started
@@ -206,14 +228,17 @@ SQLite (./data/wellness.db · /tmp on Vercel)
 ## 🧱 Architect's Resilience Report
 
 **Sudden server / database crash.** State lives in SQLite, never in the client.
-On restart the schema auto-migrates and (on Vercel) auto-seeds. Reads go through
-a TTL cache; the AI engine has a circuit breaker so a failing provider trips open
-instead of cascading. Notifications are fire-and-forget, so a slow sink never
-blocks or crashes the request pipeline.
+On restart the schema auto-migrates on first request; there is **no global
+auto-seed** — sample data is loaded per account via the in-app "Load sample
+entries" button (`/api/demo-seed`) or `npm run db:seed`. Reads go through a TTL
+cache; the AI engine has a circuit breaker so a failing provider trips open
+instead of cascading. Notifications **persist synchronously** (durable) before
+the response returns, with external fan-out deferred via `after()` — so a slow
+sink never blocks the request and no notification is lost on instance freeze.
 
 **Malicious validation attacks.** Every entry point is gated by `.strict()` zod
-(unknown keys rejected), a 16 KB body cap, per-IP rate limiting, and an Origin
-(CSRF) check. SQL is exclusively parameterized; user text is React-escaped under
+(unknown keys rejected), a 16 KB body cap, per-action rate limiting, and a
+Fetch-Metadata + Origin (CSRF) check. SQL is exclusively parameterized; user text is React-escaped under
 a nonce CSP; prompt-injection text is treated as inert data and additionally
 guarded by schema validation + the deterministic crisis layer. Errors are
 generic — internals never leak.

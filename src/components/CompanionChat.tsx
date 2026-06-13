@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { apiClient } from '@/lib/client/api';
 import { LIMITS, type Helpline } from '@/lib/domain/schemas';
 import { CrisisBanner } from './CrisisBanner';
+import { VoiceButton } from './VoiceButton';
 
 interface UiMessage {
   id: string;
@@ -111,6 +112,10 @@ export function CompanionChat() {
           maxLength={LIMITS.chatMessageMax}
           className="flex-1 rounded-lg border border-slate-300 p-2 text-sm"
           placeholder="Type a message…"
+        />
+        <VoiceButton
+          label="Speak"
+          onText={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
         />
         <button
           type="submit"

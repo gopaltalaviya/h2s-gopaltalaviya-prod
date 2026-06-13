@@ -19,7 +19,7 @@ export const RISK_DISPLAY: Record<RiskLevel, DisplayMeta> = {
   low: { label: 'Low', icon: '🟢', className: 'bg-emerald-100 text-emerald-900' },
   medium: { label: 'Medium', icon: '🟡', className: 'bg-amber-100 text-amber-900' },
   high: { label: 'High', icon: '🟠', className: 'bg-orange-100 text-orange-900' },
-  urgent: { label: 'Urgent', icon: '🔴', className: 'bg-red-100 text-red-900' },
+  urgent: { label: 'Critical', icon: '🔴', className: 'bg-red-100 text-red-900' },
 };
 
 export const SENTIMENT_DISPLAY: Record<Sentiment, DisplayMeta> = {

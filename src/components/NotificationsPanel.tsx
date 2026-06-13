@@ -4,6 +4,8 @@ const KIND_ICON: Record<Notification['kind'], string> = {
   'urgent-checkin': '🚨',
   'high-risk': '⚠️',
   'feedback-received': '💬',
+  'downtrend-alert': '📉',
+  security: '🛡️',
   system: 'ℹ️',
 };
 

@@ -3,6 +3,8 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 /**
+ * @fileoverview SQLite connection, schema migration, and indexes.
+ *
  * SQLite connection + schema management.
  *
  * Path resolution (ephemeral-but-portable):
@@ -45,10 +47,11 @@ export function migrate(db: Database.Database): void {
   // 1) Tables first (so a defensive column migration can run before indexes).
   db.exec(`
     CREATE TABLE IF NOT EXISTS students (
-      id           TEXT PRIMARY KEY,
-      created_at   TEXT NOT NULL,
-      display_name TEXT NOT NULL,
-      email        TEXT NOT NULL UNIQUE
+      id            TEXT PRIMARY KEY,
+      created_at    TEXT NOT NULL,
+      display_name  TEXT NOT NULL,
+      email         TEXT NOT NULL UNIQUE,
+      password_hash TEXT
     );
 
     CREATE TABLE IF NOT EXISTS entries (
@@ -115,6 +118,7 @@ export function migrate(db: Database.Database): void {
   `);
 
   // 2) Defensive migration for DB files created before student scoping existed.
+  ensureColumn(db, 'students', 'password_hash', 'password_hash TEXT');
   ensureColumn(db, 'entries', 'student_id', "student_id TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'entries', 'exam_date', 'exam_date TEXT');
   ensureColumn(db, 'entries', 'days_to_exam', 'days_to_exam INTEGER');

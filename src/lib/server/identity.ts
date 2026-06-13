@@ -3,7 +3,10 @@ import { IdentitySchema, type Identity } from '../domain/schemas';
 import { HttpError } from './http';
 
 /**
- * Lightweight, password-free identity via a SIGNED, httpOnly cookie.
+ * @fileoverview Session identity via a SIGNED, httpOnly cookie (HMAC), issued
+ * after email+password authentication — the basis for per-student data scoping.
+ *
+ * The cookie carries only the verified identity (never the password).
  *
  * The cookie value is `base64url(payload).base64url(hmac)`. The HMAC (keyed by
  * SESSION_SECRET) makes the cookie tamper-evident: a client cannot forge a
@@ -79,4 +82,10 @@ export function buildIdentityCookie(identity: Identity): string {
   const value = encodeURIComponent(signIdentity(identity));
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   return `${IDENTITY_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE_SECONDS}${secure}`;
+}
+
+/** Builds a Set-Cookie header value that immediately clears the identity. */
+export function clearIdentityCookie(): string {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  return `${IDENTITY_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
 }
