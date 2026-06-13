@@ -8,6 +8,14 @@ export const metadata: Metadata = {
     'An empathetic AI companion that helps students track and improve mental well-being during high-stakes exams.',
 };
 
+/**
+ * Render dynamically so the per-request nonce set by `middleware.ts` is stamped
+ * onto Next's inline scripts. Statically prerendered pages cannot carry a
+ * per-request nonce, which breaks the strict nonce-based CSP on Vercel
+ * (inline-script CSP violation). Dynamic rendering resolves it.
+ */
+export const dynamic = 'force-dynamic';
+
 export default function RootLayout({
   children,
 }: {
