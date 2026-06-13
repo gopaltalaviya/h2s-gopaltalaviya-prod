@@ -1,0 +1,51 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# local databases (ephemeral persistence)
+/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# env files — secrets never committed
+.env
+.env.*
+!.env.example
+
+# testing
+/coverage
+
+# vercel
+/.vercel
+
+# typescript
+*.tsbuildinfo
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+# ─── AI assistant artifacts — NEVER ship in submission ───
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.claude.json
+/plans/
+*.plan.md
+.cursor/
+.aider*
+.github/copilot-instructions.md
