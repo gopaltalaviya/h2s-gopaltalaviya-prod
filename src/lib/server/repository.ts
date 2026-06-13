@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { getDb } from './db';
+import { daysUntilExam } from '../domain/exam';
 import {
   AnalyticsSchema,
   ChatMessageSchema,
@@ -78,6 +79,8 @@ interface EntryRow {
   journal_body: string;
   mood_rating: number;
   exam_type: string | null;
+  exam_date: string | null;
+  days_to_exam: number | null;
   sleep_hours: number | null;
   study_hours: number | null;
   engine: string;
@@ -91,6 +94,8 @@ interface EntryRow {
   mindfulness_exercise: string;
   encouragement: string;
   crisis_flag: number;
+  stress_score: number;
+  security_compromise_detected: number;
 }
 
 function safeJsonArray(raw: string): unknown {
@@ -110,6 +115,8 @@ function rowToEntry(row: EntryRow): Entry | null {
     journalBody: row.journal_body,
     moodRating: row.mood_rating,
     examType: row.exam_type,
+    examDate: row.exam_date,
+    daysToExam: row.days_to_exam,
     sleepHours: row.sleep_hours,
     studyHours: row.study_hours,
     engine: row.engine,
@@ -124,6 +131,8 @@ function rowToEntry(row: EntryRow): Entry | null {
       mindfulnessExercise: row.mindfulness_exercise,
       encouragement: row.encouragement,
       crisisFlag: row.crisis_flag === 1,
+      stressScore: row.stress_score,
+      securityCompromiseDetected: row.security_compromise_detected === 1,
     },
   };
   const parsed = EntrySchema.safeParse(candidate);
@@ -145,6 +154,11 @@ export function createEntry(args: {
   id?: string;
   createdAt?: string;
 }): Entry {
+  const examDate = args.request.examDate ?? null;
+  const computedDays = examDate ? daysUntilExam(examDate) : null;
+  const daysToExam =
+    computedDays !== null && !Number.isNaN(computedDays) ? computedDays : null;
+
   const entry: Entry = EntrySchema.parse({
     id: args.id ?? randomUUID(),
     createdAt: args.createdAt ?? new Date().toISOString(),
@@ -153,6 +167,8 @@ export function createEntry(args: {
     journalBody: args.request.journalBody,
     moodRating: args.request.moodRating,
     examType: args.request.examType ?? null,
+    examDate,
+    daysToExam,
     sleepHours: args.request.sleepHours ?? null,
     studyHours: args.request.studyHours ?? null,
     engine: args.engine,
@@ -163,14 +179,16 @@ export function createEntry(args: {
     .prepare(
       `INSERT INTO entries (
         id, created_at, student_id, student_email, journal_body, mood_rating,
-        exam_type, sleep_hours, study_hours, engine, stress_category, risk_level,
-        confidence, sentiment, summary, stress_triggers, coping_strategies,
-        mindfulness_exercise, encouragement, crisis_flag
+        exam_type, exam_date, days_to_exam, sleep_hours, study_hours, engine,
+        stress_category, risk_level, confidence, sentiment, summary,
+        stress_triggers, coping_strategies, mindfulness_exercise, encouragement,
+        crisis_flag, stress_score, security_compromise_detected
       ) VALUES (
         @id, @createdAt, @studentId, @studentEmail, @journalBody, @moodRating,
-        @examType, @sleepHours, @studyHours, @engine, @stressCategory, @riskLevel,
-        @confidence, @sentiment, @summary, @stressTriggers, @copingStrategies,
-        @mindfulnessExercise, @encouragement, @crisisFlag
+        @examType, @examDate, @daysToExam, @sleepHours, @studyHours, @engine,
+        @stressCategory, @riskLevel, @confidence, @sentiment, @summary,
+        @stressTriggers, @copingStrategies, @mindfulnessExercise, @encouragement,
+        @crisisFlag, @stressScore, @securityCompromiseDetected
       )`,
     )
     .run({
@@ -181,6 +199,8 @@ export function createEntry(args: {
       journalBody: entry.journalBody,
       moodRating: entry.moodRating,
       examType: entry.examType,
+      examDate: entry.examDate,
+      daysToExam: entry.daysToExam,
       sleepHours: entry.sleepHours,
       studyHours: entry.studyHours,
       engine: entry.engine,
@@ -194,6 +214,8 @@ export function createEntry(args: {
       mindfulnessExercise: entry.analysis.mindfulnessExercise,
       encouragement: entry.analysis.encouragement,
       crisisFlag: entry.analysis.crisisFlag ? 1 : 0,
+      stressScore: entry.analysis.stressScore,
+      securityCompromiseDetected: entry.analysis.securityCompromiseDetected ? 1 : 0,
     });
   return entry;
 }
@@ -220,7 +242,8 @@ export function updateEntryAnalysis(
          sentiment = @sentiment, summary = @summary,
          stress_triggers = @stressTriggers, coping_strategies = @copingStrategies,
          mindfulness_exercise = @mindfulnessExercise, encouragement = @encouragement,
-         crisis_flag = @crisisFlag
+         crisis_flag = @crisisFlag, stress_score = @stressScore,
+         security_compromise_detected = @securityCompromiseDetected
        WHERE id = @id AND student_id = @studentId`,
     )
     .run({
@@ -237,6 +260,8 @@ export function updateEntryAnalysis(
       mindfulnessExercise: analysis.mindfulnessExercise,
       encouragement: analysis.encouragement,
       crisisFlag: analysis.crisisFlag ? 1 : 0,
+      stressScore: analysis.stressScore,
+      securityCompromiseDetected: analysis.securityCompromiseDetected ? 1 : 0,
     });
   if (result.changes === 0) return null;
   return getEntry(id, studentId);
@@ -262,8 +287,12 @@ export function listEntries(studentId: string, query: EntriesQuery): EntriesPage
     params.sentiment = query.sentiment;
   }
   if (query.search) {
-    where.push('(journal_body LIKE @search OR summary LIKE @search)');
-    params.search = `%${query.search}%`;
+    // Escape LIKE wildcards so a literal % or _ matches literally.
+    const escaped = query.search.replace(/[\\%_]/g, (c) => `\\${c}`);
+    where.push(
+      "(journal_body LIKE @search ESCAPE '\\' OR summary LIKE @search ESCAPE '\\')",
+    );
+    params.search = `%${escaped}%`;
   }
 
   const whereSql = `WHERE ${where.join(' AND ')}`;

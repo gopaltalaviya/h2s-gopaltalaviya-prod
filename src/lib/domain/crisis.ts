@@ -35,6 +35,11 @@ export const HELPLINES: readonly HelplineResource[] = [
     contact: '9152987821',
     detail: 'Counselling support, Mon–Sat, 10am–8pm.',
   },
+  {
+    name: 'Vandrevala Foundation',
+    contact: '1860-2662-345 / 9999666555',
+    detail: '24×7 free mental-health support and counselling.',
+  },
 ];
 
 /**

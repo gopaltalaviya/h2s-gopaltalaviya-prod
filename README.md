@@ -24,7 +24,22 @@ project. The API routes **are** the microservice.
 | Analytics (counts by category/risk, sentiment breakdown, avg mood, top triggers) | `AnalyticsPanel.tsx`, `lib/domain/analytics.ts` |
 | Re-analyse an existing entry | `POST /api/entries/[id]/reanalyze` |
 | **Reviews / Feedback pipeline** | `POST /api/feedback`, `FeedbackControl.tsx` |
-| **Asynchronous notification engine** (non-blocking) | `lib/domain/notifications.ts`, `NotificationsPanel.tsx` |
+| **Asynchronous notification engine** (durable) | `lib/server/notify.ts`, `NotificationsPanel.tsx` |
+| **Conversational AI companion** (context-aware, crisis-safe) | `lib/domain/chat-engine.ts`, `POST /api/chat`, `CompanionChat.tsx` |
+| **Mood-over-time trends + streaks** | `repository.computeAnalyticsScoped`, `TrendPanel.tsx` |
+| **Lightweight identity + per-student data scoping** | `lib/server/identity.ts`, `POST /api/identify`, `IdentityGate.tsx` |
+| **Load sample entries** (per-account demo) | `POST /api/demo-seed` |
+
+### Security & resilience hardening (v2)
+
+| Concern | Fix |
+| --- | --- |
+| Data isolation (C1) | Every read/write is scoped by a signed-cookie `studentId`; mutations/reads require identity (`401` otherwise). No student can see another's data. |
+| Notification loss (H3) | Notifications persist **synchronously** before the response returns — never lost on instance freeze (`lib/server/notify.ts`). |
+| Aggressive rate limit (M4) | Humane, **per-action** budgets keyed by `studentId`; structural validation (413/400) runs before the 429 decision. |
+| CSRF (M1) | Fetch Metadata (`Sec-Fetch-Site`) policy + Origin/Host fallback + `SameSite=Lax` httpOnly cookie. |
+| Timeout budget (M5) | `export const maxDuration = 15` on AI routes (> the 8s AI AbortController timeout). |
+| In-memory analytics (M6) | Analytics computed in **SQL `GROUP BY`** (indexed), not by loading all rows. |
 
 ---
 
@@ -215,12 +230,22 @@ rows) as a regression gate.
 
 ## ☁️ Deploying to Vercel
 
-1. Push to GitHub and import the repo in Vercel.
-2. (Optional) add `ANTHROPIC_API_KEY` in Project → Settings → Environment
-   Variables. Without it, the deterministic engine runs.
-3. Deploy. SQLite runs at `/tmp/wellness.db` (Node runtime) and auto-seeds on
-   cold start. **Note:** `/tmp` is ephemeral on serverless — data resets across
-   cold starts (ideal for a live demo). For durable persistence, point
-   `WELLNESS_DB_PATH` at a mounted/hosted libSQL instead.
+1. Push to GitHub and import the repo in Vercel (Node 22 runtime, pinned via
+   `engines`). `better-sqlite3` is in `serverExternalPackages` and ships its
+   prebuilt Linux binary.
+2. Set environment variables in Project → Settings → Environment Variables:
+   - `SESSION_SECRET` — a long random value (`openssl rand -hex 32`) to sign the
+     identity cookie. Recommended in production.
+   - `ANTHROPIC_API_KEY` — optional; without it the deterministic engine runs.
+3. Deploy. SQLite runs at `/tmp/wellness.db` (Node runtime) and the schema
+   auto-migrates on first request.
+
+**Data persistence — read this (honest note).** `/tmp` is ephemeral on
+serverless: data resets across cold starts. There is **no global auto-seed**.
+Instead, each student's account starts empty and they get a one-click
+**"Load sample entries"** button (`POST /api/demo-seed`) to populate their own
+private journal instantly. Locally, `npm run db:seed` pre-fills the
+`demo@example.com` account. For durable cross-session persistence, point
+`WELLNESS_DB_PATH` at a hosted libSQL/Turso instance.
 
 > MindGuard is a supportive tool, not a substitute for professional care.

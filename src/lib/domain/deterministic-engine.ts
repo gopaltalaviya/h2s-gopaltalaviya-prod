@@ -6,6 +6,8 @@ import {
   type Sentiment,
   type StressCategory,
 } from './schemas';
+import { computeStressScore } from './scoring';
+import { daysUntilExam, examTimelineAdvice } from './exam';
 
 /**
  * Deterministic, framework-free, PURE rule-based wellness engine.
@@ -292,6 +294,13 @@ export function analyzeDeterministic(input: AnalyzeRequest): Analysis {
     280,
   );
 
+  // Exam-timeline routing: prepend stage-appropriate advice when a date is given.
+  const copingStrategies = [...COPING_STRATEGIES[bestCategory]];
+  if (input.examDate) {
+    const advice = examTimelineAdvice(daysUntilExam(input.examDate));
+    if (advice) copingStrategies.unshift(advice);
+  }
+
   const analysis: Analysis = {
     stressCategory: bestCategory,
     riskLevel,
@@ -299,10 +308,12 @@ export function analyzeDeterministic(input: AnalyzeRequest): Analysis {
     sentiment,
     summary,
     stressTriggers: Array.from(triggerSet).slice(0, 12),
-    copingStrategies: [...COPING_STRATEGIES[bestCategory]],
+    copingStrategies: copingStrategies.slice(0, 6),
     mindfulnessExercise: MINDFULNESS[bestCategory],
     encouragement: pickEncouragement(riskLevel, sentiment),
     crisisFlag: false, // crisis is decided by the dedicated safety layer in the service
+    stressScore: computeStressScore({ riskLevel, sentiment, moodRating: input.moodRating }),
+    securityCompromiseDetected: false, // set by the firewall layer in the service
   };
 
   // Validate our own output against the single source of truth.

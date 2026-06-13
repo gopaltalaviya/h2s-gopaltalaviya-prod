@@ -59,6 +59,8 @@ export function migrate(db: Database.Database): void {
       journal_body         TEXT NOT NULL,
       mood_rating          INTEGER NOT NULL,
       exam_type            TEXT,
+      exam_date            TEXT,
+      days_to_exam         INTEGER,
       sleep_hours          REAL,
       study_hours          REAL,
       engine               TEXT NOT NULL,
@@ -71,7 +73,9 @@ export function migrate(db: Database.Database): void {
       coping_strategies    TEXT NOT NULL,
       mindfulness_exercise TEXT NOT NULL,
       encouragement        TEXT NOT NULL,
-      crisis_flag          INTEGER NOT NULL
+      crisis_flag          INTEGER NOT NULL,
+      stress_score         INTEGER NOT NULL DEFAULT 50,
+      security_compromise_detected INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS feedback (
@@ -112,6 +116,15 @@ export function migrate(db: Database.Database): void {
 
   // 2) Defensive migration for DB files created before student scoping existed.
   ensureColumn(db, 'entries', 'student_id', "student_id TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, 'entries', 'exam_date', 'exam_date TEXT');
+  ensureColumn(db, 'entries', 'days_to_exam', 'days_to_exam INTEGER');
+  ensureColumn(db, 'entries', 'stress_score', 'stress_score INTEGER NOT NULL DEFAULT 50');
+  ensureColumn(
+    db,
+    'entries',
+    'security_compromise_detected',
+    'security_compromise_detected INTEGER NOT NULL DEFAULT 0',
+  );
   ensureColumn(db, 'notifications', 'student_id', 'student_id TEXT');
 
   // 3) Indexes (now that student_id is guaranteed to exist).

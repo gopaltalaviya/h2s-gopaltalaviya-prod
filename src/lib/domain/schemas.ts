@@ -86,6 +86,7 @@ export const AnalyzeRequestSchema = z
       .max(LIMITS.journalMax, 'Journal entry is too long.'),
     moodRating: z.number().int('Mood must be a whole number.').min(1).max(5),
     examType: ExamTypeSchema.optional(),
+    examDate: z.string().date().optional(), // ISO YYYY-MM-DD
     sleepHours: z.number().min(0).max(24).optional(),
     studyHours: z.number().min(0).max(24).optional(),
   })
@@ -107,6 +108,9 @@ export const AnalysisSchema = z
     mindfulnessExercise: z.string().trim().min(1),
     encouragement: z.string().trim().min(1),
     crisisFlag: z.boolean(),
+    // Additive signals (v3) — backward compatible, always present.
+    stressScore: z.number().int().min(0).max(100),
+    securityCompromiseDetected: z.boolean(),
   })
   .strict();
 
@@ -127,6 +131,8 @@ export const EntrySchema = z
     journalBody: z.string(),
     moodRating: z.number().int().min(1).max(5),
     examType: ExamTypeSchema.nullable(),
+    examDate: z.string().nullable(),
+    daysToExam: z.number().int().nullable(),
     sleepHours: z.number().nullable(),
     studyHours: z.number().nullable(),
     engine: EngineSchema,
@@ -238,6 +244,7 @@ export const ChatReplySchema = z.object({
   conversationId: z.string().uuid(),
   message: ChatMessageSchema,
   crisisFlag: z.boolean(),
+  securityCompromiseDetected: z.boolean(),
   helplines: z.array(HelplineSchema),
   engine: EngineSchema,
 });
@@ -250,6 +257,8 @@ export const NOTIFICATION_KINDS = [
   'urgent-checkin',
   'high-risk',
   'feedback-received',
+  'downtrend-alert',
+  'security',
   'system',
 ] as const;
 

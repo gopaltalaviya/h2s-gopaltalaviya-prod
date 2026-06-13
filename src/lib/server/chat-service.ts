@@ -1,4 +1,5 @@
 import { detectCrisis } from '../domain/crisis';
+import { detectInjection } from '../domain/security-firewall';
 import {
   buildCrisisReply,
   generateCompanionReply,
@@ -43,16 +44,28 @@ export async function handleChat(
   addMessage(conversationId, 'user', request.message);
 
   const crisis = detectCrisis(request.message);
+  const securityCompromiseDetected = detectInjection(request.message);
   const context = recentEntries(identity.studentId, 5);
 
   let replyText: string;
   let engine: Engine = 'deterministic';
 
   if (crisis.isCrisis) {
+    // LLM bypassed — locked safe response.
     replyText = buildCrisisReply(crisis.helplines);
     notify({
       kind: 'urgent-checkin',
       message: 'Urgent check-in: crisis signals detected in companion chat.',
+      entryId: null,
+      studentId: identity.studentId,
+    });
+  } else if (securityCompromiseDetected) {
+    // Injection attempt — safe canned reply, no model call.
+    replyText =
+      "I'm here to support your wellbeing, so I'll gently set that aside. How are you actually feeling about your studies right now?";
+    notify({
+      kind: 'security',
+      message: 'Prompt-injection attempt detected in companion chat (handled safely).',
       entryId: null,
       studentId: identity.studentId,
     });
@@ -73,6 +86,7 @@ export async function handleChat(
     conversationId,
     message,
     crisisFlag: crisis.isCrisis,
+    securityCompromiseDetected,
     helplines: crisis.helplines,
     engine,
   });
